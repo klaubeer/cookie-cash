@@ -18,6 +18,9 @@ _MESES = [
     "janeiro", "fevereiro", "março", "abril", "maio", "junho",
     "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ]
+# Primeiro mês com lançamentos na planilha (o primeiro lançamento é de 03/12/2025)
+_INICIO = date(2025, 12, 1)
+_TODO_PERIODO = "Todo o período"
 
 
 def _servico():
@@ -81,8 +84,8 @@ def _obter_resumo_mes_sync() -> dict:
 
 
 def _meses_desde_inicio() -> list[str]:
-    """Gera meses de 03/2026 até hoje + 2 meses à frente."""
-    inicio = date(2026, 3, 1)
+    """Gera meses de 12/2025 até hoje + 2 meses à frente."""
+    inicio = _INICIO
     hoje = date.today()
     fim = date(hoje.year + (1 if hoje.month > 10 else 0), (hoje.month + 2) % 12 or 12, 1)
     meses = []
@@ -118,10 +121,12 @@ def _configurar_resumo_sync() -> None:
     hoje = date.today()
     mes_atual = f"{hoje.month:02d}/{hoje.year}"
 
-    # Fórmulas — B2 contém o mês selecionado no formato MM/YYYY
+    # Fórmulas — B2 contém o mês selecionado no formato MM/YYYY, ou "Todo o período"
     # VALUE(LEFT(B2;2)) = mês, VALUE(RIGHT(B2;4)) = ano
-    de  = '=DATE(VALUE(RIGHT(B2;4));VALUE(LEFT(B2;2));1)'
-    ate = '=EOMONTH(DATE(VALUE(RIGHT(B2;4));VALUE(LEFT(B2;2));1);0)'
+    # "Todo o período" = do primeiro mês com lançamentos até hoje
+    mes_ini = 'DATE(VALUE(RIGHT(B2;4));VALUE(LEFT(B2;2));1)'
+    de  = f'=IF($B$2="{_TODO_PERIODO}";DATE({_INICIO.year};{_INICIO.month};1);{mes_ini})'
+    ate = f'=IF($B$2="{_TODO_PERIODO}";TODAY();EOMONTH({mes_ini};0))'
     receitas = '=SUMPRODUCT((IFERROR(DATEVALUE(Lançamentos!$A$2:$A$500);0)>=$B$3)*(IFERROR(DATEVALUE(Lançamentos!$A$2:$A$500);0)<=$B$4)*(Lançamentos!$B$2:$B$500="RECEITA")*IFERROR(Lançamentos!$D$2:$D$500;0))'
     despesas = '=SUMPRODUCT((IFERROR(DATEVALUE(Lançamentos!$A$2:$A$500);0)>=$B$3)*(IFERROR(DATEVALUE(Lançamentos!$A$2:$A$500);0)<=$B$4)*(Lançamentos!$B$2:$B$500="DESPESA")*IFERROR(Lançamentos!$D$2:$D$500;0))'
 
@@ -166,8 +171,8 @@ def _configurar_resumo_sync() -> None:
         if s["properties"]["title"] == "Resumo"
     )
 
-    # Dropdown com os últimos 12 meses na célula B2
-    opcoes = [{"userEnteredValue": m} for m in meses]
+    # Dropdown na célula B2: "Todo o período" + um mês por opção (12/2025 até hoje + 2 meses)
+    opcoes = [{"userEnteredValue": m} for m in [_TODO_PERIODO, *meses]]
     servico.spreadsheets().batchUpdate(
         spreadsheetId=sid,
         body={"requests": [{
