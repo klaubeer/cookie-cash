@@ -27,8 +27,15 @@ Se RECEITA ou DESPESA, retorne SOMENTE este JSON:
 O campo "cliente" deve ser preenchido somente quando a mensagem contiver o nome de um cliente (ex: "Debi", "Madalena"). Caso contrário, use null.
 O campo "itens" deve listar os cookies pedidos com quantidade e descrição. Se não houver itens identificáveis, use [].
 
+Regras do negócio:
+- Mensagem com o nome de uma pessoa seguido dos cookies pedidos (com ou sem valor) é um pedido de cliente já vendido: tipo RECEITA, nunca DESPESA.
+- Cada cookie custa R$12,00. Se a mensagem não trouxer valor, use valor = 12 x soma das quantidades, com confianca 0.9. Se trouxer valor, use o valor da mensagem.
+- Se o sabor vier sem quantidade (ex: "Vivian\\nLimao"), considere 1 unidade.
+
 Exemplos de mensagem com cliente e itens:
-"Debi\n1 de laranja\n1 limão\n24,00" → cliente="Debi", itens=[{{"descricao":"laranja","quantidade":1}},{{"descricao":"limão","quantidade":1}}]
+"Debi\n1 de laranja\n1 limão\n24,00" → tipo="RECEITA", cliente="Debi", valor=24, itens=[{{"descricao":"laranja","quantidade":1}},{{"descricao":"limão","quantidade":1}}]
+"Cris\n1 limão e nutella" → tipo="RECEITA", cliente="Cris", valor=12, itens=[{{"descricao":"limão e nutella","quantidade":1}}]
+"Bia\n1 limão\n1 ninho" → tipo="RECEITA", cliente="Bia", valor=24, itens=[{{"descricao":"limão","quantidade":1}},{{"descricao":"ninho","quantidade":1}}]
 
 Se IGNORAR, retorne SOMENTE:
 {{"tipo": "IGNORAR"}}
